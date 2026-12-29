@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كراج سياراتي</title>
+<meta name="claude:search" content="تطبيق عربي لإدارة السيارات وصيانتها: يسجل المستخدم سياراته وكل صيانة بتاريخها وسعرها وقراءة العداد، ويرى الخطة القادمة وما تأخر منها، ويحلل التكاليف. Car maintenance log, garage tracker and service planner in Arabic, in calm teal tones with a drawn car.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="كراجي"><meta name="theme-color" content="#155058">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1819);--ink:light-dark(#12292c,#e8f0f0);--mute:light-dark(#50666a,#9fb3b5);--line:light-dark(#d5e1e2,#2a3b3d);--soft:light-dark(#e9f2f2,#1b2a2c);--sign:#155058;--signd:#0f3f46;--link:light-dark(#155f69,#86cdd4);--act:light-dark(#155f69,#86cdd4);--onact:light-dark(#fff,#0c2326);--bar:light-dark(#3f8f99,#6fbac2);--amb:light-dark(#7a4b00,#f3c77c);--ambbg:light-dark(#fbeed5,#3b2d14);--red:light-dark(#a92f2a,#ff9d95);--redbg:light-dark(#fae6e3,#42201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Kufi Arabic",Tahoma,sans-serif;margin:0;line-height:1.35}h2{font-size:21px}h3{font-size:16px}p{margin:0}
+.in{max-width:1000px;margin:auto;padding-inline:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:8px;padding:8px 16px;background:var(--soft);font-weight:500}
+button.go{background:var(--act);color:var(--onact);font-weight:700}button.txt{background:none;color:var(--link);padding-inline:8px}button.bad{color:var(--red)}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+bdi,.n{font-variant-numeric:tabular-nums}.mute{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sign);color:#fff;padding-top:14px}
+header :focus-visible{outline-color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top h1{font-size:20px}
+#sync{font-size:13px;color:#cfe6e8;text-align:end}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+#chips button{flex:none;background:var(--signd);color:#fff}#chips button[aria-pressed=true]{background:#fff;color:#0f3f46;font-weight:700}
+#demo{background:var(--soft)}#demo .in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:6px}#demo button{background:var(--act);color:var(--onact)}
+.hero{display:grid;gap:2px;padding-top:4px}.hero h2{font-size:clamp(25px,6vw,40px)}.hero .sub{color:#cfe6e8}
+.hero svg{display:block;width:100%;max-width:560px;margin:6px auto -1px}
+.road{background:#0c3338;border-top:3px solid #7fb9bf}.road .go{background:#fff;color:#0f3f46}
+.road .in{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding-block:12px}
+.plate{background:#fff;color:#12292c;border:2px solid #12292c;border-radius:6px;padding:0 12px;font-weight:700;font-size:19px;outline:2px solid #fff}
+.odo{background:#155058;color:#fff;font-size:19px;font-weight:700}.odo small{font-weight:400;font-size:13px;color:#cfe6e8}
+.road [data-a=demo]{background:#155058;color:#fff}
+.road .edit{background:none;color:#fff;text-decoration:underline;margin-inline-start:auto}
+</style>
+<header><div class="in top"><h1>كراج سياراتي</h1><span id="sync" role="status">جارٍ فتح بياناتك…</span></div>
+<div class="in"><div id="chips"></div></div><div id="hero"></div></header>
+<div id="demo" hidden><div class="in"><span>بيانات مثال للتجربة، لا تُحفظ</span><button id="demoOff">إنهاء المثال</button></div></div>
+<style>
+main{padding-block:24px 170px}main section{margin-bottom:34px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.row .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-inline-start:-8px}
+.row .acts .go{background:var(--soft);color:var(--link);margin-inline:8px 4px}
+.cost{font-weight:700;font-size:18px;white-space:nowrap}
+.tag{display:inline-block;border-radius:6px;padding:2px 10px;font-size:14px;font-weight:700;background:var(--soft);white-space:nowrap}.tag.late{background:var(--redbg);color:var(--red)}.tag.soon{background:var(--ambbg);color:var(--amb)}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px;grid-column:1/-1}.bar i{display:block;height:100%;background:var(--bar);border-radius:4px}.bar.late i{background:var(--red)}.bar.soon i{background:light-dark(#c98a2b,#e0ad57)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:18px;margin-bottom:26px}.figs b{display:block;font-size:27px;line-height:1.3}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tools input{flex:1 1 200px}.tools select{flex:1 1 130px}
+input:not([type=checkbox],[type=color],[type=file]),select,textarea{width:100%;min-height:46px;border:1px solid light-dark(#7d9396,#5f7a7d);border-radius:8px;background:var(--bg);padding:9px 12px;font-size:16px}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:180px;align-items:end;border-bottom:1px solid var(--line)}
+.months button{height:100%;padding:0;background:none;display:flex;align-items:end;border-radius:0}.months i{display:block;width:100%;background:var(--bar);border-radius:4px 4px 0 0;opacity:.55}.months [aria-pressed=true] i{opacity:1}
+.mlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;font-size:13px;text-align:center;color:var(--mute)}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:8px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg [aria-pressed=true]{background:var(--sign);color:#fff}
+.tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.tp button{text-align:start;padding:16px;display:grid;gap:4px;align-content:start}.tp b{font-size:17px}
+.none{background:var(--soft);border-radius:8px;padding:22px;display:grid;gap:12px;justify-items:start}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px}.pills span{background:var(--soft);border-radius:8px;padding-inline-start:12px;display:inline-flex;align-items:center}.pills button{background:none;color:var(--red);padding:8px 12px}
+#add{position:fixed;inset-inline-end:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));box-shadow:0 3px 12px #0006;min-height:52px;z-index:3}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:3}
+nav .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:4px}
+nav button{background:none;border-radius:0;padding:8px 2px;font-size:13px;display:grid;justify-items:center;gap:2px;color:var(--mute)}nav button[aria-current=page]{color:var(--link);font-weight:700;box-shadow:inset 0 3px var(--link)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<main class="in" id="view"></main>
+<button class="go" id="add">تسجيل صيانة أو مصروف</button>
+<nav aria-label="الأقسام"><div class="in" id="nav"></div></nav>
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow:auto}
+@media(min-width:640px){dialog{margin:auto;border-radius:16px}}
+dialog::backdrop{background:#000a}dialog form{padding:18px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+dialog form>*{grid-column:1/-1}dialog form>.half{grid-column:auto}
+dialog label{display:block;font-weight:500}dialog label>small{display:block;font-weight:400;color:var(--mute)}
+dialog input[type=color]{width:100%;height:46px;padding:4px;border:1px solid var(--line);border-radius:8px;background:none}
+.ck{display:grid!important;grid-template-columns:26px 1fr;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:#155f69}
+.foot{position:sticky;bottom:0;background:var(--bg);display:flex;gap:8px;padding-block:12px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}.foot .go{flex:1}
+.err{color:var(--red);font-weight:700}
+#toast{position:fixed;inset-inline:16px;bottom:150px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:light-dark(#12292c,#e8f0f0);color:light-dark(#fff,#12292c);border-radius:8px;padding:6px 16px;display:flex;align-items:center;gap:12px;z-index:5;min-height:48px}#toast button{background:none;text-decoration:underline;font-weight:700}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate></form></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const s=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[,٬\s]/g,'');const x=parseFloat(s);return isFinite(x)&&x>=0?x:0};
+const N=(x,d=0)=>new Intl.NumberFormat('en',{maximumFractionDigits:d}).format(x);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const pd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const D=s=>{const d=pd(s);return d?new Intl.DateTimeFormat('ar-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric'}).format(d):''};
+const addM=(s,m)=>{const d=pd(s),g=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(g,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const days=s=>Math.round((pd(s)-pd(today()))/864e5);
+const dayW=n=>n===1?'يوم واحد':n===2?'يومين':N(n)+(n%100>=3&&n%100<=10?' أيام':' يومًا');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+const PRE={'زيت المحرك والفلتر':[10000,6],'فلتر الهواء':[20000,12],'فلتر المكيف':[15000,12],'تدوير الإطارات':[10000,6],'تغيير الإطارات':[50000,48],'وزن الأذرعة والترصيص':[20000,12],'فحمات الفرامل':[40000,24],'زيت الفرامل':[40000,24],'سائل التبريد':[60000,36],'البطارية':[0,24],'زيت ناقل الحركة':[60000,48],'شمعات الاحتراق':[60000,48],'سيور المحرك':[90000,60],'فحص نظام التكييف':[0,12],'زيت الدفرنس':[40000,24],'فحص نظام التعليق':[20000,12],'فحص بطارية الهايبرد أو الكهرباء':[0,12],'فحص شامل':[20000,12]};
+const TPL=[
+['الاستخدام اليومي','مدينة وطرق معبدة',{'زيت المحرك والفلتر':[10000,6],'تدوير الإطارات':[10000,6],'فلتر الهواء':[20000,12],'فلتر المكيف':[15000,12],'زيت الفرامل':[40000,24],'سائل التبريد':[60000,36],'فحص شامل':[20000,12]}],
+['الأجواء الحارة','حرارة وغبار وزحام، بفترات أقصر',{'زيت المحرك والفلتر':[7500,6],'فلتر الهواء':[10000,6],'فلتر المكيف':[10000,6],'فحص نظام التكييف':[0,12],'البطارية':[0,24],'سائل التبريد':[40000,24],'تدوير الإطارات':[10000,6]}],
+['دفع رباعي وطرق وعرة','رمال وجبال وسحب',{'زيت المحرك والفلتر':[5000,6],'فلتر الهواء':[5000,3],'زيت الدفرنس':[30000,18],'فحص نظام التعليق':[10000,6],'وزن الأذرعة والترصيص':[10000,6],'فحمات الفرامل':[30000,18],'زيت ناقل الحركة':[40000,24]}],
+['هايبرد أو كهربائية','احذف زيت المحرك إذا كانت كهربائية بالكامل',{'زيت المحرك والفلتر':[10000,12],'فحص بطارية الهايبرد أو الكهرباء':[0,12],'تدوير الإطارات':[10000,6],'فلتر المكيف':[15000,12],'زيت الفرامل':[40000,24],'سائل التبريد':[80000,48]}]];
+const CATS=['صيانة','وقود','تأمين','ترخيص','غسيل وعناية','مخالفة','أخرى'];
+const BODY={sedan:['سيدان',[92,322],'M18 116Q12 88 36 82L104 72Q140 38 178 36L246 36Q284 38 318 70L384 78Q404 84 402 116Z',['M122 72Q148 47 180 46L204 46 204 72Z','M212 46L244 46Q272 48 300 72L212 72Z']],
+suv:['دفع رباعي',[90,322],'M18 116Q10 78 36 72L98 64 134 28Q138 24 150 24L346 24Q364 24 372 42L386 68Q402 78 400 116Z',['M112 64L140 36 196 36 196 64Z','M204 36L274 36 274 64 204 64Z','M282 36L344 36Q356 36 360 46L368 64 282 64Z']],
+pickup:['بيك أب',[90,326],'M16 116Q10 76 36 70L100 64 134 28Q138 24 148 24L238 24Q248 24 250 34L254 66 398 66Q404 66 404 76L404 116Z',['M112 64L140 36 182 36 182 64Z','M190 36L238 36 242 64 190 64Z']],
+hatch:['هاتشباك',[112,304],'M44 116Q38 84 64 76L112 68Q142 32 176 30L296 30Q330 32 350 66Q370 78 366 116Z',['M128 68Q152 42 178 40L206 40 206 68Z','M214 40L292 40Q316 42 332 68L214 68Z']],
+van:['فان',[88,326],'M18 116Q12 76 32 66L84 26Q92 20 106 20L384 20Q400 20 402 36L402 116Z',['M62 62L98 32 132 32 132 62Z','M142 32L222 32 222 62 142 62Z','M232 32L312 32 312 62 232 62Z']]};
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#d8dadd';
+const carSvg=c=>{const b=BODY[c.body]||BODY.sedan;return `<svg viewBox="0 0 420 146" role="img" aria-label="رسم ${esc(b[0])}"><defs><clipPath id="cb"><path d="${b[2]}"/></clipPath></defs><ellipse cx="210" cy="141" rx="196" ry="5" fill="#0b3338"/><path d="${b[2]}" fill="${hex(c.color)}"/><g clip-path="url(#cb)"><rect y="96" width="420" height="24" fill="#000" opacity=".25"/><rect y="78" width="420" height="4" fill="#fff" opacity=".4"/></g>${b[3].map(p=>`<path d="${p}" fill="#173a40"/>`).join('')}<path d="${b[2]}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><path d="M${b[1][0]+110} 68V114" stroke="#000" stroke-opacity=".3" stroke-width="2"/><rect x="${b[1][0]+118}" y="86" width="20" height="4" rx="2" fill="#000" opacity=".45"/><rect x="${c.body=='hatch'?46:20}" y="86" width="18" height="10" rx="4" fill="#fff6c9"/><rect x="${c.body=='hatch'?352:390}" y="84" width="11" height="14" rx="3" fill="#d31f26"/>${b[1].map(x=>`<circle cx="${x}" cy="116" r="28" fill="#0c2326"/><circle cx="${x}" cy="117" r="24" fill="#16181b"/><circle cx="${x}" cy="117" r="14" fill="#c9ced4"/><circle cx="${x}" cy="117" r="4" fill="#4b5158"/><path d="M${x-13} 117h26M${x} 104v26" stroke="#80868d" stroke-width="3"/>`).join('')}</svg>`};
+
+const S={tab:'home',car:null,all:false,srv:new Map(),pend:new Map(),mode:'load',demo:null,q:'',fc:'',per:'y',mon:null,form:null,dl:null,coll:null};
+const items=()=>{if(S.demo)return[...S.demo.values()];const m=new Map(S.srv);for(const[k,v]of S.pend)v?m.set(k,v):m.delete(k);return[...m.values()]};
+const of=k=>items().filter(x=>x.kind===k);
+const cars=()=>of('car').sort((a,b)=>(a.at||0)-(b.at||0));
+const carOf=id=>items().find(x=>x.kind=='car'&&x.id===id);
+const cur=()=>{const c=cars();return c.find(x=>x.id===S.car)||c[0]};
+const isAll=()=>S.all&&S.tab!=='home';
+const inS=x=>isAll()||x.car===cur()?.id;
+const cname=c=>c?(c.nick||[c.make,c.model].filter(Boolean).join(' ')):'';
+const SET=()=>({currency:'ر.ع.',days:30,km:1000,types:Object.keys(PRE),...items().find(x=>x.id==='settings')});
+const M=x=>N(x,SET().currency.match(/ر\.ع|د\.ك|د\.ب/)?3:2)+' '+SET().currency;
+const recs=()=>of('rec').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
+
+/* الحفظ */
+let chain=Promise.resolve();
+function put(o){write(o.id,o)}
+function del(id){write(id,null)}
+function write(id,o){
+  if(S.demo){o?S.demo.set(id,o):S.demo.delete(id);return}
+  if(S.mode==='local'){o?S.srv.set(id,o):S.srv.delete(id);try{localStorage.setItem('garage',JSON.stringify([...S.srv.values()]))}catch{toast('تعذّر الحفظ على هذا الجهاز')}return}
+  S.pend.set(id,o);status();
+  chain=chain.then(async()=>{const r=S.coll.doc(id),go=()=>o?r.set(o):r.delete();
+    try{try{await go()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(z=>setTimeout(z,800+Math.random()*800));await go()}
+      o?S.srv.set(id,o):S.srv.delete(id)}
+    catch(e){toast(e?.code==='quota_exceeded'?'مساحة التخزين ممتلئة، لم يُحفظ آخر تغيير':'لم يُحفظ آخر تغيير، تحقق من الاتصال وأعد المحاولة')}
+    if(S.pend.get(id)===o)S.pend.delete(id);status();if(!S.pend.size)draw()});
+}
+function status(){$('sync').textContent=S.demo?'وضع المثال':S.mode==='load'?'جارٍ فتح بياناتك…':S.mode==='slow'?'الاتصال بطيء، ما زلنا نحاول':S.mode==='dead'?'انقطع الاتصال، أعد فتح الصفحة':S.mode==='local'?'محفوظ على هذا الجهاز فقط':S.pend.size?'جارٍ الحفظ…':'محفوظ في حسابك'}
+const canEdit=()=>S.demo||S.mode==='ok'||S.mode==='local';
+
+/* حساب المواعيد */
+function rate(c){if(num(c.kmMonth))return num(c.kmMonth)/30;const r=recs().filter(x=>x.car===c.id&&num(x.km)&&x.date);if(r.length<2)return 0;const a=r.at(-1),b=r[0],d=(pd(b.date)-pd(a.date))/864e5;return d>=30&&num(b.km)>num(a.km)?(num(b.km)-num(a.km))/d:0}
+function state(p){const c=carOf(p.car)||{},st=SET(),o={p,c,parts:[],late:false,soon:false,left:Infinity,used:0};
+  if(pd(p.dueDate)){const d=days(p.dueDate);o.left=d;o.late=d<0;o.soon=d<=num(st.days);o.parts.push(D(p.dueDate));if(num(p.everyM)){const span=(pd(p.dueDate)-pd(addM(p.dueDate,-num(p.everyM))))/864e5;o.used=1-d/span}}
+  if(num(p.dueKm)){const k=num(p.dueKm)-num(c.km),r=rate(c);o.km=k;if(k<0)o.late=true;if(k<=num(st.km))o.soon=true;if(r)o.left=Math.min(o.left,Math.round(k/r));else if(k<0)o.left=Math.min(o.left,-1);o.parts.push('عند '+N(num(p.dueKm))+' كم');if(num(p.everyKm))o.used=Math.max(o.used,1-k/num(p.everyKm))}
+  o.cls=o.late?'late':o.soon||o.left<=num(st.days)?'soon':'';
+  o.txt=o.late?(o.km<0?`متأخر ${N(-o.km)} كم`:`متأخر ${dayW(-days(p.dueDate))}`):o.left===0?'اليوم':isFinite(o.left)?`بعد ${dayW(o.left)}${pd(p.dueDate)&&days(p.dueDate)===o.left?'':' تقريبًا'}`:o.km!=null?`باقي ${N(o.km)} كم`:'';
+  return o}
+function plans(){const a=of('plan').map(state);for(const c of cars())for(const[k,t]of[['lic','تجديد الترخيص'],['ins','تجديد التأمين']])if(pd(c[k]))a.push({...state({car:c.id,type:t,dueDate:c[k],everyM:12}),doc:k});
+  return a.sort((x,y)=>y.late-x.late||x.left-y.left||(x.km??1e9)-(y.km??1e9))}
+
+/* العرض */
+const TABS=[['home','الرئيسية','M3 14l2-6q1-2 3-2h8q2 0 3 2l2 6v5h-3v-2H6v2H3zM3 13h18M7 15h.1M17 15h.1'],['log','السجل','M6 3h12v18H6zM9 8h6M9 12h6M9 16h4'],['plan','الخطة','M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'],['cost','التكاليف','M4 20h16M7 20v-7M12 20V5M17 20v-10'],['more','التحكم','M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4']];
+function draw(){status();
+  const cs=cars(),c=cur();$('demo').hidden=!S.demo;$('add').hidden=!cs.length||S.tab==='more';
+  $('nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t[2]}"/></svg>${t[1]}</button>`).join('');
+  $('chips').innerHTML=!cs.length?'':(S.tab!=='home'&&S.tab!=='more'&&cs.length>1?`<button data-a="all" aria-pressed="${isAll()}">كل السيارات</button>`:'')+cs.map(x=>`<button data-a="car" data-id="${esc(x.id)}" aria-pressed="${!isAll()&&x.id===c.id}">${esc(cname(x))}</button>`).join('')+'<button data-a="newcar">+ سيارة</button>';
+  $('hero').innerHTML=S.tab==='home'?hero(c):'';
+  if(document.activeElement?.id==='q'&&$('list')){$('list').innerHTML=logList();return}
+  $('view').innerHTML=({home,log,plan,cost,more})[S.tab](c)}
+function hero(c){
+  if(!c){const w=!canEdit();return `<div class="in hero"><h2>${w?'نجهّز كراجك':'أضف سيارتك الأولى'}</h2><p class="sub">${w?'لحظات وتظهر بياناتك هنا.':'سجّل السيارة وعدادها، ثم كل صيانة بتاريخها وسعرها، ونحسب لك الموعد القادم.'}</p>${carSvg({body:'suv',color:'#f2f3f4'})}</div><div class="road"><div class="in">${w?'':'<button class="go" data-a="newcar">إضافة سيارة</button>'}<button data-a="demo">تجربة بمثال جاهز</button></div></div>`}
+  const n=plans().find(x=>x.p.car===c.id);
+  return `<div class="in hero"><h2>${n?esc(n.p.type)+': '+esc(n.txt):'لا توجد مواعيد قادمة'}</h2><p class="sub">${esc([cname(c),c.make&&c.nick?c.make+' '+(c.model||''):'',c.year].filter(Boolean).join('، '))}</p>${carSvg(c)}</div><div class="road"><div class="in">${c.plate?`<bdi class="plate">${esc(c.plate)}</bdi>`:''}<button class="odo" data-a="odo"><small>العداد</small> <bdi>${N(num(c.km))}</bdi> <small>كم، تحديث</small></button><button class="edit" data-a="editcar" data-id="${esc(c.id)}">تعديل السيارة</button></div></div>`}
+const planRow=x=>`<div class="row"><div><h3>${esc(x.p.type)}</h3><p class="mute">${isAll()?esc(cname(x.c))+'، ':''}${esc(x.parts.join(' أو '))}${num(x.p.cost)?'، تقديريًا '+esc(M(num(x.p.cost))):''}</p>${x.p.note?`<p class="mute">${esc(x.p.note)}</p>`:''}</div><span class="tag ${x.cls}">${esc(x.txt)}</span>${x.used>0?`<div class="bar ${x.cls}"><i style="width:${Math.min(100,x.used*100)}%"></i></div>`:''}<div class="acts">${x.doc?`<button class="txt" data-a="editcar" data-id="${esc(x.c.id)}">تحديث التاريخ</button>`:`<button class="go" data-a="done" data-id="${esc(x.p.id)}">تم، سجّلها</button><button class="txt" data-a="editplan" data-id="${esc(x.p.id)}">تعديل</button>${pd(x.p.dueDate)?`<button class="txt" data-a="ics" data-id="${esc(x.p.id)}">للتقويم</button>`:''}<button class="txt bad" data-a="del" data-id="${esc(x.p.id)}">حذف</button>`}</div></div>`;
+const recRow=r=>`<div class="row"><div><h3>${esc(r.cat==='صيانة'?r.type:r.cat)}</h3><p class="mute">${esc([isAll()?cname(carOf(r.car)):'',D(r.date),num(r.km)?N(num(r.km))+' كم':'',r.place,num(r.lit)?N(num(r.lit),2)+' لتر':''].filter(Boolean).join('، '))}</p>${r.parts?`<p class="mute">القطع: ${esc(r.parts)}</p>`:''}${r.note?`<p class="mute">${esc(r.note)}</p>`:''}</div><span class="cost">${esc(M(num(r.cost)))}</span><div class="acts"><button class="txt" data-a="editrec" data-id="${esc(r.id)}">تعديل</button><button class="txt" data-a="copyrec" data-id="${esc(r.id)}">تكرار</button><button class="txt bad" data-a="del" data-id="${esc(r.id)}">حذف</button></div></div>`;
+const tpls=()=>`<section><div class="hd"><h2>نماذج خطط جاهزة</h2></div><div class="tp">${TPL.map((t,i)=>`<button data-a="tpl" data-i="${i}"><b>${t[0]}</b><span class="mute">${t[1]}</span><span class="mute">${Object.keys(t[2]).length} بنود تختار منها وتعدّل</span></button>`).join('')}</div><p class="mute" style="margin-top:10px">الفترات إرشادية. دليل الشركة المصنّعة لسيارتك هو المرجع الأول.</p></section>`;
+const nocar=()=>`<div class="none"><h2>ابدأ بإضافة سيارة</h2><p>بعدها يظهر هذا القسم ببياناتها.</p><button class="go" data-a="newcar">إضافة سيارة</button></div>`;
+function home(c){
+  if(!c)return `<section><h2>ماذا يدير لك التطبيق؟</h2>${[['سياراتك','النوع والسنة واللوحة والعداد وانتهاء الترخيص والتأمين'],['سجل الصيانة','التاريخ والسعر والعداد والورشة والقطع'],['الخطة القادمة','بالكيلومترات أو بالأشهر، أيهما أسبق'],['التكاليف','شهريًا وحسب النوع، مع تكلفة الكيلومتر واستهلاك الوقود']].map(x=>`<div class="row"><div><h3>${x[0]}</h3><p class="mute">${x[1]}</p></div></div>`).join('')}</section>`;
+  const ps=plans().filter(x=>x.p.car===c.id),rs=recs().filter(x=>x.car===c.id),y=today().slice(0,4),t=rs.filter(r=>r.date?.startsWith(y)).reduce((a,r)=>a+num(r.cost),0);
+  return `<section><div class="hd"><h2>القادم</h2>${ps.length>3?'<button class="txt" data-tab="plan">كل الخطة</button>':''}</div>${ps.slice(0,3).map(planRow).join('')||'<div class="none"><p>لا توجد خطة لهذه السيارة بعد. اختر نموذجًا جاهزًا أو أضف موعدًا واحدًا.</p><button class="go" data-tab="plan">إعداد الخطة</button></div>'}</section><section><div class="hd"><h2>آخر ما سُجّل</h2>${rs.length?`<span>مصروف ${y}: <b>${esc(M(t))}</b></span>`:''}</div>${rs.slice(0,3).map(recRow).join('')||'<p class="mute">لم تسجل شيئًا بعد. ابدأ بآخر صيانة تتذكرها.</p>'}${rs.length>3?'<button class="txt" data-tab="log">كل السجل</button>':''}</section>`}
+const logF=()=>{const q=S.q.trim().toLowerCase();return recs().filter(r=>inS(r)&&(!S.fc||r.cat===S.fc)&&(!q||[r.type,r.cat,r.place,r.parts,r.note,r.date,D(r.date)].join(' ').toLowerCase().includes(q)))};
+const logList=()=>{const l=logF();return `<p class="mute">${N(l.length)} سجل، المجموع ${esc(M(l.reduce((a,r)=>a+num(r.cost),0)))}</p>`+(l.slice(0,S.lim||60).map(recRow).join('')||'<div class="none"><p>لا توجد سجلات مطابقة.</p></div>')+(l.length>(S.lim||60)?'<button data-a="morel">عرض المزيد</button>':'')};
+function log(c){return !c?nocar():`<section><div class="hd"><h2>سجل الصيانة والمصاريف</h2><button class="txt" data-a="csv">تصدير جدول</button></div><div class="tools"><input id="q" type="search" placeholder="ابحث بالنوع أو الورشة أو القطعة" aria-label="بحث" value="${esc(S.q)}"><select id="fc" aria-label="تصفية"><option value="">كل الأنواع</option>${CATS.map(x=>`<option ${x===S.fc?'selected':''}>${x}</option>`).join('')}</select></div><div id="list">${logList()}</div></section>`}
+function plan(c){if(!c)return nocar();const a=plans().filter(x=>isAll()||x.p.car===c.id),b=a.filter(x=>x.left<=90||x.late).reduce((t,x)=>t+num(x.p.cost),0),g=[['متأخر',a.filter(x=>x.late)],['قريب',a.filter(x=>!x.late&&x.cls)],['لاحقًا',a.filter(x=>!x.cls)]];
+  return `<section><div class="hd"><h2>خطة الصيانة القادمة</h2><button class="go" data-a="newplan">إضافة موعد</button></div>${b?`<p>التقدير لما يستحق خلال 90 يومًا: <b>${esc(M(b))}</b></p>`:''}${a.length?g.map(([t,l])=>l.length?`<h3 style="margin-top:20px;margin-bottom:6px">${t} (${l.length})</h3>${l.map(planRow).join('')}`:'').join(''):'<p class="mute">لا توجد مواعيد. ابدأ من نموذج جاهز بالأسفل أو أضف موعدًا.</p>'}</section>${tpls()}`}
+function cost(c){if(!c)return nocar();const all=recs().filter(inS),t=today(),from=S.per==='y'?t.slice(0,4)+'-01-01':S.per==='12'?addM(t,-12):'',l=all.filter(r=>(r.date||'')>=from&&(r.date||'')<=t),sum=l.reduce((a,r)=>a+num(r.cost),0);
+  const ms=[...Array(12)].map((_,i)=>addM(t.slice(0,8)+'01',i-11).slice(0,7)),mv=ms.map(m=>all.filter(r=>r.date?.startsWith(m)).reduce((a,r)=>a+num(r.cost),0)),mx=Math.max(...mv,1),sel=ms.includes(S.mon)?S.mon:ms[11];
+  const ids=[...new Set(l.map(r=>r.car))];let km=0,kc=0;for(const i of ids){const k=l.filter(r=>r.car===i&&num(r.km)),v=k.map(r=>num(r.km));if(v.length>1){const lo=Math.min(...v),hi=Math.max(...v);if(hi>lo){km+=hi-lo;kc+=l.filter(r=>r.car===i).reduce((a,r)=>a+num(r.cost),0)}}}
+  let fk=0,fl=0;for(const i of ids){const f=l.filter(r=>r.car===i&&num(r.lit)&&num(r.km)).sort((a,b)=>num(a.km)-num(b.km));if(f.length>1){fk+=num(f.at(-1).km)-num(f[0].km);fl+=f.slice(1).reduce((a,r)=>a+num(r.lit),0)}}
+  const grp=fn=>{const o={};for(const r of l){const k=fn(r);o[k]=(o[k]||0)+num(r.cost)}return Object.entries(o).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])},bars=(g)=>g.map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><b>${esc(M(v))}</b><div class="bar"><i style="width:${v/g[0][1]*100}%"></i></div></div>`).join('');
+  const mn=(m,o)=>new Intl.DateTimeFormat('ar-u-nu-latn-ca-gregory',o).format(pd(m+'-01')),g1=grp(r=>r.cat),g2=grp(r=>r.cat==='صيانة'?r.type:'').filter(x=>x[0]).slice(0,8),g3=grp(r=>cname(carOf(r.car)));
+  return `<section><div class="hd"><h2>التكاليف</h2><div class="seg">${[['y','هذه السنة'],['12','آخر 12 شهرًا'],['a','الكل']].map(x=>`<button data-a="per" data-id="${x[0]}" aria-pressed="${S.per===x[0]}">${x[1]}</button>`).join('')}</div></div>
+<div class="figs"><div><b>${esc(M(sum))}</b><span class="mute">المجموع من ${N(l.length)} سجل</span></div><div><b>${km?esc(M(kc/km)):'غير متاح'}</b><span class="mute">${km?'لكل كيلومتر، على '+N(km)+' كم':'تكلفة الكيلومتر تحتاج سجلين بقراءة عداد'}</span></div><div><b>${fk>0?N(fl/fk*100,1)+' لتر':'غير متاح'}</b><span class="mute">${fk>0?'وقود لكل 100 كم تقريبًا':'الاستهلاك يحتاج تعبئتين باللترات والعداد'}</span></div></div></section>
+<section><div class="hd"><h2>${mn(sel,{month:'long',year:'numeric'})}: ${esc(M(mv[ms.indexOf(sel)]))}</h2></div><div class="months">${ms.map((m,i)=>`<button data-a="mon" data-id="${m}" aria-pressed="${m===sel}" aria-label="${mn(m,{month:'long',year:'numeric'})} ${esc(M(mv[i]))}"><i style="height:${mv[i]?Math.max(3,mv[i]/mx*100):1}%"></i></button>`).join('')}</div><div class="mlab" aria-hidden="true">${ms.map(m=>`<span>${+m.slice(5)}</span>`).join('')}</div><p class="mute">أرقام الأشهر لآخر 12 شهرًا. اضغط على عمود لترى مبلغه.</p></section>
+${g1.length?`<section><h2>أين ذهب المصروف؟</h2>${bars(g1)}</section>`:''}${g2.length?`<section><h2>أعلى بنود الصيانة</h2>${bars(g2)}</section>`:''}${isAll()&&g3.length>1?`<section><h2>مقارنة السيارات</h2>${bars(g3)}</section>`:''}`}
+function more(){const s=SET(),old=S.mode==='ok'&&!S.demo&&localOld().length;
+  return `<section><div class="hd"><h2>السيارات</h2><button class="go" data-a="newcar">إضافة سيارة</button></div>${cars().map(c=>`<div class="row"><div><h3>${esc(cname(c))}</h3><p class="mute">${esc([c.make,c.model,c.year,c.plate,N(num(c.km))+' كم'].filter(Boolean).join('، '))}</p></div><div class="acts"><button class="txt" data-a="editcar" data-id="${esc(c.id)}">تعديل</button><button class="txt bad" data-a="delcar" data-id="${esc(c.id)}">حذف مع سجلاتها</button></div></div>`).join('')||'<p class="mute">لا توجد سيارات.</p>'}</section>
+<section><div class="hd"><h2>التفضيلات</h2><button class="txt" data-a="prefs">تعديل</button></div><div class="row"><span>العملة</span><b>${esc(s.currency)}</b></div><div class="row"><span>تنبيه «قريب» قبل الموعد</span><b>${dayW(num(s.days))} أو ${N(num(s.km))} كم</b></div></section>
+<section><div class="hd"><h2>أنواع الصيانة</h2><button class="txt" data-a="newtype">إضافة نوع</button></div><div class="pills">${s.types.map(t=>`<span>${esc(t)}<button data-a="deltype" data-id="${esc(t)}" aria-label="حذف ${esc(t)}">حذف</button></span>`).join('')}</div></section>
+<section><h2>النسخ والتصدير</h2><p class="mute">النسخة الاحتياطية تحفظ كل شيء في ملف ويمكن استرجاعه لاحقًا. الجدول يفتح في Excel.</p><div class="pills"><button data-a="backup">نسخة احتياطية</button><button data-a="import">استرجاع نسخة</button><button data-a="csvall">تصدير السجل كجدول</button>${old?'<button data-a="merge">نقل بيانات هذا الجهاز إلى حسابك</button>':''}${S.demo?'':'<button data-a="demo">فتح المثال</button>'}</div></section>`}
+const localOld=()=>{try{return JSON.parse(localStorage.getItem('garage')||'[]')}catch{return[]}};
+
+/* النماذج */
+const F=(id,l,v='',o={})=>`<label class="${o.half?'half':''}" ${o.hide?'hidden':''} id="w-${id}">${l}${o.sub?`<small>${o.sub}</small>`:''}${o.opts?`<select id="f-${id}">${o.opts.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`}).join('')}</select>`:o.area?`<textarea id="f-${id}" rows="2">${esc(v)}</textarea>`:`<input id="f-${id}" type="${o.t||'text'}" ${o.num?'inputmode="decimal"':''} value="${esc(v)}" placeholder="${esc(o.ph||'')}" ${o.list?`list="l-${id}"`:''} autocomplete="off">${o.list?`<datalist id="l-${id}">${o.list.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}`}</label>`;
+const CK=(id,l,v)=>`<label class="ck"><input type="checkbox" id="f-${id}" ${v?'checked':''}><span>${l}</span></label>`;
+const carOpt=v=>F('car','السيارة',v,{opts:cars().map(c=>[c.id,cname(c)])});
+const typeOpts=v=>{const t=SET().types;return v&&!t.includes(v)?[v,...t]:t};
+const get=id=>items().find(x=>x.id===id);
+const planFor=(c,t)=>of('plan').find(p=>p.car===c&&p.type===t);
+const FORMS={
+car:a=>{const c=get(a.id)||{color:'#f2f3f4',body:'suv'};return[a.id?'تعديل السيارة':'سيارة جديدة',F('make','الشركة',c.make,{half:1,ph:'مثل: تويوتا',list:['تويوتا','نيسان','هيونداي','كيا','لكزس','هوندا','ميتسوبيشي','فورد','شيفروليه','جي إم سي','مرسيدس','بي إم دبليو','مازدا','سوزوكي','إم جي','جيلي','شانجان','جيتور']})+F('model','الطراز',c.model,{half:1,ph:'مثل: لاندكروزر'})+F('year','سنة الصنع',c.year,{half:1,num:1})+F('body','شكل السيارة',c.body,{half:1,opts:Object.entries(BODY).map(([k,v])=>[k,v[0]])})+F('km','قراءة العداد (كم)',c.km,{half:1,num:1})+F('color','اللون',hex(c.color),{half:1,t:'color'})+F('plate','رقم اللوحة',c.plate,{half:1})+F('nick','اسم مختصر',c.nick,{half:1,ph:'اختياري'})+F('kmMonth','كم تقطع شهريًا بالكيلومترات؟',c.kmMonth,{num:1,sub:'اختياري، لتقدير موعد الصيانات المرتبطة بالعداد'})+F('lic','انتهاء الترخيص',c.lic,{half:1,t:'date'})+F('ins','انتهاء التأمين',c.ins,{half:1,t:'date'})+F('note','ملاحظات',c.note,{area:1,ph:'مقاس الإطارات، نوع الزيت، رقم الهيكل'}),
+ v=>{if(!v.make.trim()&&!v.model.trim()&&!v.nick.trim())return'اكتب الشركة أو الطراز';const o={...c,...v,km:num(v.km),kmMonth:num(v.kmMonth),kind:'car',id:c.id||uid(),at:c.at||Date.now()};put(o);S.car=o.id;S.all=false;toast('حُفظت السيارة')}]},
+odo:()=>{const c=cur();return['تحديث العداد',F('km','القراءة الحالية (كم)',c.km,{num:1}),v=>{if(!num(v.km))return'اكتب قراءة العداد';put({...c,km:num(v.km)});toast('حُدّث العداد')}]},
+rec:a=>{const e=a.id&&get(a.id),p=a.plan&&get(a.plan),src=e||(a.copy&&get(a.copy))||{},r=e||{...src,date:today(),km:'',cost:a.copy?src.cost:p?.cost,car:src.car||p?.car||cur().id,cat:src.cat||'صيانة',type:src.type||p?.type||SET().types[0]};const pl=planFor(r.car,r.type),d=pl?[pl.everyKm,pl.everyM]:PRE[r.type]||['',''],places=[...new Set(recs().map(x=>x.place).filter(Boolean))].slice(0,20);
+ return[e?'تعديل السجل':'تسجيل جديد',carOpt(r.car)+F('cat','الفئة',r.cat,{half:1,opts:CATS})+F('type','نوع الصيانة',r.type,{half:1,opts:typeOpts(r.type),hide:r.cat!=='صيانة'})+F('lit','اللترات',r.lit,{half:1,num:1,hide:r.cat!=='وقود'})+F('date','التاريخ',r.date,{half:1,t:'date'})+F('cost','السعر ('+esc(SET().currency)+')',r.cost,{half:1,num:1})+F('km','العداد وقتها (كم)',r.km,{half:1,num:1,ph:e?'':N(num(carOf(r.car)?.km))})+F('place','الورشة أو المكان',r.place,{half:1,list:places})+F('parts','القطع المستخدمة',r.parts,{hide:r.cat!=='صيانة'})+F('note','ملاحظات',r.note,{area:1})+(e?'':`<div id="w-next" ${r.cat!=='صيانة'?'hidden':''}><h3>الموعد القادم لنفس الصيانة</h3>${CK('next','أضفه إلى الخطة تلقائيًا',!p||num(p.everyKm)||num(p.everyM))}</div>`+F('ek','كل كم كيلومتر',d[0]||'',{half:1,num:1,hide:r.cat!=='صيانة'})+F('em','أو كل كم شهر',d[1]||'',{half:1,num:1,hide:r.cat!=='صيانة'})),
+ v=>{if(!pd(v.date))return'اختر التاريخ';const c=carOf(v.car);if(!c)return'اختر السيارة';const m=v.cat==='صيانة',o={kind:'rec',id:e?e.id:uid(),at:e?.at||Date.now(),car:v.car,cat:v.cat,type:m?v.type:'',date:v.date,cost:num(v.cost),km:num(v.km),place:v.place.trim(),parts:m?v.parts.trim():'',note:v.note.trim(),lit:v.cat==='وقود'?num(v.lit):0};
+  if(!e&&m&&v.next&&!num(v.ek)&&!num(v.em))return'اكتب فترة التكرار أو ألغِ إضافة الموعد القادم';
+  put(o);if(o.km>num(c.km))put({...c,km:o.km});
+  if(!e&&m){const old=(p&&p.type===v.type&&p.car===v.car)?p:planFor(v.car,v.type);
+   if(v.next){const last=[o,...recs().filter(x=>x.car===v.car&&x.type===v.type&&x.id!==o.id)].sort((x,y)=>y.date.localeCompare(x.date))[0],k=num(v.ek),mm=Math.round(num(v.em));put({cost:0,note:'',...old,kind:'plan',id:old?.id||uid(),car:v.car,type:v.type,everyKm:k,everyM:mm,dueKm:k?(num(last.km)||num(carOf(v.car).km))+k:0,dueDate:mm?addM(last.date,mm):''})}
+   else if(p&&old===p)del(p.id)}
+  toast(!e&&m&&v.next?'حُفظت الصيانة وتحدّث موعدها القادم':'حُفظ السجل')}]},
+plan:a=>{const p=get(a.id)||{car:cur().id,type:SET().types[0]},d=a.id?[p.everyKm,p.everyM]:PRE[p.type]||['',''];return[a.id?'تعديل الموعد':'موعد جديد في الخطة',carOpt(p.car)+F('type','نوع الصيانة',p.type,{opts:typeOpts(p.type)})+F('ek','تتكرر كل (كم)',d[0]||'',{half:1,num:1})+F('em','أو كل (شهر)',d[1]||'',{half:1,num:1})+F('dueKm','الموعد القادم عند عداد',p.dueKm||'',{half:1,num:1,ph:'يُحسب تلقائيًا'})+F('dueDate','أو بتاريخ',p.dueDate,{half:1,t:'date'})+'<p class="mute">اترك الموعد فارغًا ليُحسب من آخر صيانة مسجلة، أو من اليوم والعداد الحالي.</p>'+F('cost','السعر المتوقع ('+esc(SET().currency)+')',p.cost||'',{num:1})+F('note','ملاحظات',p.note,{area:1}),
+ v=>{const k=num(v.ek),m=Math.round(num(v.em));if(!k&&!m&&!num(v.dueKm)&&!pd(v.dueDate))return'حدد موعدًا أو فترة تكرار';put({...p,...due(v.car,v.type,k,m),...(num(v.dueKm)||pd(v.dueDate)?{dueKm:num(v.dueKm),dueDate:pd(v.dueDate)?v.dueDate:''}:{}),kind:'plan',id:p.id||uid(),car:v.car,type:v.type,everyKm:k,everyM:m,cost:num(v.cost),note:v.note.trim()});toast('حُفظ الموعد')}]},
+tpl:a=>{const t=TPL[a.i],e=Object.entries(t[2]);return['نموذج: '+t[0],carOpt(cur().id)+`<div>${e.map(([n,[k,m]],i)=>CK('t'+i,`<b>${n}</b><br><span class="mute">${[k?'كل '+N(k)+' كم':'',m?'كل '+m+' شهر':''].filter(Boolean).join(' أو ')}${planFor(cur().id,n)?'، موجود في خطتك وسيُحدّث إن اخترته':''}</span>`,!planFor(cur().id,n))).join('')}</div><p class="mute">يبدأ الحساب من آخر صيانة مسجلة لكل بند، أو من اليوم والعداد الحالي. راجع دليل سيارتك ثم عدّل ما يلزم.</p>`,
+ v=>{const s=e.filter((_,i)=>v['t'+i]);if(!s.length)return'اختر بندًا واحدًا على الأقل';for(const[n,[k,m]]of s){const o=planFor(v.car,n);put({cost:0,note:'',...o,kind:'plan',id:o?.id||uid(),car:v.car,type:n,everyKm:k,everyM:m,...due(v.car,n,k,m)})}S.car=v.car;S.all=false;S.tab='plan';toast('أُضيفت الخطة')}]},
+prefs:()=>{const s=SET();return['التفضيلات',F('currency','العملة',s.currency,{list:['ر.ع.','ر.س','د.إ','ر.ق','د.ك','د.ب','ج.م','$']})+F('days','اعتبر الموعد قريبًا قبل (يوم)',s.days,{half:1,num:1})+F('km','أو قبل (كم)',s.km,{half:1,num:1}),v=>{if(!v.currency.trim())return'اكتب العملة';put({...s,kind:'settings',id:'settings',currency:v.currency.trim(),days:num(v.days),km:num(v.km)});toast('حُفظت التفضيلات')}]},
+type:()=>['نوع صيانة جديد',F('name','الاسم','',{ph:'مثل: تلميع المصابيح'}),v=>{const n=v.name.trim(),s=SET();if(!n)return'اكتب الاسم';if(s.types.includes(n))return'هذا النوع موجود';put({...s,kind:'settings',id:'settings',types:[...s.types,n]});toast('أُضيف النوع')}]};
+function due(car,type,k,m){const l=recs().find(x=>x.car===car&&x.type===type),c=carOf(car);return{dueKm:k?(num(l?.km)||num(c.km))+k:0,dueDate:m?addM(l?.date||today(),m):''}}
+let save=null;
+function open(kind,arg={},vals){
+  if(!canEdit()){toast('انتظر حتى تُفتح بياناتك');return}
+  if(kind!=='car'&&!cars().length&&kind!=='prefs'&&kind!=='type')return;
+  const[t,h,f]=FORMS[kind](arg);save=f;S.form={kind,arg};
+  $('form').innerHTML=`<h2 id="dt">${esc(t)}</h2>${h}<p class="err" id="err" role="alert" hidden></p><div class="foot"><button class="go">حفظ</button><button type="button" id="cancel">إلغاء</button></div>`;
+  if(vals)for(const[k,v]of Object.entries(vals)){const e=$('f-'+k);if(e)e.type==='checkbox'?e.checked=v:e.value=v}
+  if(kind==='rec')cat();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+const vals=()=>{const o={};for(const e of $('form').querySelectorAll('[id^=f-]'))o[e.id.slice(2)]=e.type==='checkbox'?e.checked:e.value;return o};
+function cat(){const v=$('f-cat').value,m=v==='صيانة';for(const i of['type','parts','next','ek','em'])if($('w-'+i))$('w-'+i).hidden=!m;$('w-lit').hidden=v!=='وقود';if(m&&$('f-next')&&!$('f-next').checked)$('w-ek').hidden=$('w-em').hidden=true}
+$('form').addEventListener('submit',e=>{e.preventDefault();const r=save(vals());if(r){$('err').textContent=r;$('err').hidden=false;$('err').scrollIntoView({block:'center'});return}$('dlg').close();draw()});
+$('dlg').addEventListener('close',()=>{S.form=null;save=null});
+$('form').addEventListener('click',e=>{if(e.target.id==='cancel')$('dlg').close()});
+$('form').addEventListener('change',e=>{const i=e.target.id,k=S.form?.kind;if(k==='rec'&&(i==='f-cat'||i==='f-next'))cat();
+  if((k==='rec'||k==='plan')&&!S.form.arg.id&&$('f-ek')&&(i==='f-type'||i==='f-car')){const p=planFor($('f-car').value,$('f-type').value),d=p?[p.everyKm,p.everyM]:PRE[$('f-type').value]||['',''];$('f-ek').value=d[0]||'';$('f-em').value=d[1]||''}});
+
+let tt;function toast(m,undo){const t=$('toast');t.innerHTML=`<span>${esc(m)}</span>${undo?'<button>تراجع</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500);if(undo)t.querySelector('button').onclick=()=>{t.hidden=true;undo();draw()}}
+async function file(name,data){if(S.dl){try{await S.dl.save({filename:name,data});toast('الملف جاهز')}catch(e){if(e?.code!=='declined')toast('تعذّر حفظ الملف هنا، افتح الصفحة من المتصفح')}}else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast('نُزّل الملف')}else{try{await navigator.clipboard.writeText(data);toast('الحفظ كملف غير متاح هنا، فنُسخ المحتوى')}catch{toast('التصدير غير متاح في هذا العرض')}}}
+const csv=l=>{const q=x=>{x=String(x??'');if(/^[=+\-@]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};return'\ufeff'+[['السيارة','التاريخ','الفئة','نوع الصيانة','السعر','العملة','العداد','الورشة','القطع','اللترات','ملاحظات'],...l.map(r=>[cname(carOf(r.car)),r.date,r.cat,r.type,num(r.cost),SET().currency,num(r.km)||'',r.place,r.parts,num(r.lit)||'',r.note])].map(r=>r.map(q).join(',')).join('\r\n')};
+function demo(){const c1='d1',c2='d2',t=today(),m=(n)=>addM(t,n),R=(car,cat,type,date,km,cost,place,lit)=>({kind:'rec',id:uid(),at:0,car,cat,type,date,km,cost,place,parts:'',note:'',lit:lit||0}),P=(car,type,everyKm,everyM,dueKm,dueDate,cost)=>({kind:'plan',id:uid(),car,type,everyKm,everyM,dueKm,dueDate,cost,note:''}),d=n=>{const x=pd(t);x.setDate(x.getDate()+n);return iso(x)};
+  const a=[{kind:'car',id:c1,at:1,make:'تويوتا',model:'لاندكروزر',year:'2021',body:'suv',color:'#f2f3f4',plate:'1234 أ ب',km:86400,kmMonth:1800,lic:d(75),ins:d(75)},{kind:'car',id:c2,at:2,make:'هيونداي',model:'إلنترا',year:'2019',body:'sedan',color:'#b3232b',plate:'5678 س',km:112300,kmMonth:1200,lic:d(160)},
+  R(c1,'صيانة','زيت المحرك والفلتر',m(-5),77200,28,'ورشة الحي'),R(c1,'صيانة','تدوير الإطارات',m(-5),77200,6,'ورشة الحي'),R(c1,'صيانة','فحمات الفرامل',m(-8),71800,45,'مركز الفرامل'),R(c1,'صيانة','البطارية',m(-10),68000,38,'محل البطاريات'),R(c1,'وقود','',m(-2),82800,17.5,'محطة الوقود',74),R(c1,'وقود','',m(-1),83390,17.2,'محطة الوقود',73),R(c1,'تأمين','',m(-9),0,165,''),R(c2,'صيانة','زيت المحرك والفلتر',m(-7),103000,18,'ورشة الحي'),R(c2,'صيانة','تغيير الإطارات',m(-3),108700,96,'محل الإطارات'),
+  P(c1,'زيت المحرك والفلتر',10000,6,87200,m(1),28),P(c1,'تدوير الإطارات',10000,6,87200,m(1),6),P(c1,'فلتر المكيف',15000,12,95000,m(6),9),P(c1,'سائل التبريد',60000,36,120000,m(20),22),P(c2,'زيت المحرك والفلتر',10000,6,113000,d(-12),18),P(c2,'فلتر الهواء',20000,12,121000,m(5),7)];
+  S.demo=new Map(a.map(x=>[x.id,x]));S.car=c1;S.all=false;S.tab='home'}
+function remove(ids,msg){const b=ids.map(get).filter(Boolean);ids.forEach(del);toast(msg,()=>b.forEach(put))}
+const ACT={car:i=>{S.car=i;S.all=false},all:()=>{S.all=true},newcar:()=>open('car'),editcar:i=>open('car',{id:i}),odo:()=>open('odo'),newplan:()=>open('plan'),editplan:i=>open('plan',{id:i}),done:i=>open('rec',{plan:i}),editrec:i=>open('rec',{id:i}),copyrec:i=>open('rec',{copy:i}),prefs:()=>open('prefs'),newtype:()=>open('type'),tpl:(_,e)=>open('tpl',{i:+e.dataset.i}),
+  del:i=>{if(canEdit())remove([i],'حُذف')},delcar:i=>{if(canEdit())remove([i,...items().filter(x=>x.car===i).map(x=>x.id)],'حُذفت السيارة وسجلاتها')},deltype:n=>{if(!canEdit())return;const s=SET();put({...s,kind:'settings',id:'settings',types:s.types.filter(x=>x!==n)});toast('حُذف النوع، والسجلات السابقة باقية',()=>put({...s,kind:'settings',id:'settings'}))},
+  per:i=>{S.per=i},mon:i=>{S.mon=i},morel:()=>{S.lim=(S.lim||60)+60},demo:()=>{$('toast').hidden=true;demo();scrollTo(0,0)},
+  csv:()=>file('سجل السيارات.csv',csv(logF())),csvall:()=>file('سجل السيارات.csv',csv(recs())),backup:()=>file('نسخة كراج سياراتي.json',JSON.stringify({app:'garage',items:items()},null,1)),import:()=>{if(canEdit())$('file').click()},
+  merge:()=>{const l=localOld();if(load(l))chain.then(()=>{if(l.every(x=>S.srv.has(x.id)))try{localStorage.removeItem('garage')}catch{}draw()})},
+  ics:i=>{const p=get(i),s=p.dueDate.replace(/-/g,''),e=pd(p.dueDate);e.setDate(e.getDate()+1);const x=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');file('موعد صيانة.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//garage//AR','BEGIN:VEVENT','UID:'+p.id+'@garage','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+s,'DTEND;VALUE=DATE:'+iso(e).replace(/-/g,''),'SUMMARY:'+x(p.type+' - '+cname(carOf(p.car))),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(p.type),'TRIGGER:-P3D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'))}};
+function load(l){const ok=(Array.isArray(l)?l:[]).filter(x=>x&&['car','rec','plan','settings'].includes(x.kind)&&/^[\w-]{1,60}$/.test(x.id)&&(x.kind!=='settings'||(x.id==='settings'&&Array.isArray(x.types)&&typeof x.currency==='string')));ok.forEach(put);toast(ok.length?`استُرجع ${N(ok.length)} عنصر`:'لا توجد بيانات صالحة في الملف');return ok.length}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-tab]');if(!b)return;if(b.dataset.tab){S.tab=b.dataset.tab;scrollTo(0,0)}else ACT[b.dataset.a](b.dataset.id,b);draw()});
+$('add').onclick=()=>open('rec');$('demoOff').onclick=()=>{$('toast').hidden=true;S.demo=null;S.car=null;S.tab='home';draw()};
+$('view').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('list').innerHTML=logList()}});
+$('view').addEventListener('change',e=>{if(e.target.id==='fc'){S.fc=e.target.value;$('list').innerHTML=logList()}});
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{load(JSON.parse(await f.text()).items)}catch{toast('الملف غير صالح')}draw()};
+
+let want=null;
+function ready(m){if(S.mode==='ok'||S.mode==='local')return;S.mode=m;if(want){const w=want;want=null;try{open(w.kind,w.arg,w.v)}catch{}}}
+async function connect(){
+  const slow=setTimeout(()=>{if(S.mode==='load'){S.mode='slow';status()}},10000);
+  let db=null,u=null;try{const us=await window.claude?.use?.('user');u=await us?.id();db=u?await claude.use('db'):null}catch{}
+  window.claude?.use?.('downloads').then(d=>{S.dl=d}).catch(()=>{});
+  if(!db){clearTimeout(slow);S.srv=new Map(localOld().map(x=>[x.id,x]));ready('local');draw();return}
+  S.coll=db.collection('data/users/'+u);
+  S.coll.onSnapshot(s=>{S.srv=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(!s.metadata.fromCache){clearTimeout(slow);ready('ok')}draw()},()=>{clearTimeout(slow);S.mode='dead';draw()});
+}
+function start(d={}){if(d.tab){S.tab=d.tab;S.car=d.car;S.all=d.all;S.q=d.q||'';if(d.demo)S.demo=new Map(d.demo.map(x=>[x.id,x]));want=d.form;if(S.demo&&want){const w=want;want=null;draw();try{open(w.kind,w.arg,w.v)}catch{}}}draw();connect()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab:S.tab,car:S.car,all:S.all,q:S.q,demo:S.demo&&[...S.demo.values()],form:S.form&&{...S.form,v:vals()}}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script><script>navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>
